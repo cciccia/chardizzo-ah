@@ -1,0 +1,25 @@
+# Copy to config.toml and fill in. Keep config.toml out of git (it can hold credentials).
+
+region = "us"
+# The bit between "dynamic-" and "-us" in the API namespace. Confirmed for WoW Forever.
+namespace = "forever"
+
+db_path = "forever_ah.sqlite3"        # relative to this file
+recipes_path = "recipes.toml"
+ah_cut = 0.05                         # Classic AH cut; check Forever's actual cut
+name_lookups_per_run = 300
+# true = the MCP server polls hourly by itself while Claude Desktop/Code has it running (no cron).
+# Gaps whenever the app is closed or the laptop sleeps.
+poll_in_server = false
+
+# Optional; BNET_ID / BNET_SECRET env vars take precedence.
+[bnet]
+client_id = ""
+client_secret = ""
+
+# One [[markets]] block per auction house to track. The first is the default for every tool.
+# `uv run poller.py discover` lists house ids. US Horde (Dec 2026): 113 = PvP, 114 = Normal,
+# 120 / 124 small and unlabelled. Alliance/Blackwater likely follow the same groups (110/116 PvP, 111/117 Normal; unverified).
+[[markets]]
+name = "horde-normal"
+house = 114

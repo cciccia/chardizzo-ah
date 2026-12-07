@@ -1,0 +1,6 @@
+.venv/
+config.toml
+*.sqlite3*
+poll.log
+__pycache__/
+.idea/
