@@ -6,13 +6,51 @@ local MCP server over Blizzard's hourly auction house data so Claude can answer 
 sell / buy / craft / farm right now" from real prices instead of guides.
 
 ## Player context
-- Horde Shaman, ~level 30 as of mid-Nov 2026 ("Jessica" in these notes = the user; ask them, still leveling). Non-PvP realm.
-- Professions: Herbalism, Alchemy, Fishing. Currently leveling in Stranglethorn Vale.
+"Jessica" in these notes = the user. Two Horde characters, ruleset Normal (AH house 114).
+From the profile API, Dec 7 2026 (`/profile/wow/character/{first}-{surname}`, namespace
+`profile-forever-us`, app token works; refresh rather than trusting this):
+- **Char Dizzlington**: level 43 Windshaper Skyborne Shaman. Alchemy 243/300 (36 recipes known),
+  Herbalism 266/300, Cooking 266/300, Fishing 179/225, First Aid 58/75.
+- **Izzy Decharma**: level 30 Undead Rogue. Leatherworking 151/225 (38 known), Skinning 206/300,
+  First Aid 128/150, Cooking 20, Fishing 1.
+- Same AH, so mats mail between them: Char's herbs/fish feed Char's Alchemy; Izzy's skins
+  feed Izzy's Leatherworking. Self-gathered mats are valued at market (opportunity cost).
+- Fishing mechanics (user, Dec 7): zone does NOT affect skill-up rate; any successful catch can
+  skill up. Zone only decides whether you can land fish at all (vs. "got away"). So: fish the most
+  valuable water Char can reliably catch in. Fish prices on 114 Dec 7: Large Raw Mightfish 18s70c,
+  Darkclaw Lobster 6s50c, Whitescale Salmon 6s28c, Stonescale Eel 2s10c; most low fish < 1s.
+- Non-PvP. Last noted leveling zone: Stranglethorn Vale (mid-Nov; probably stale).
 - Strategy so far: sell mid-level herbs same day (prices deflating); push Alchemy to 300 once
   Artisan unlocks (Classic gate was char level 35, unconfirmed for Forever); prep raid
   consumables for the **Dec 9 raid unlock**; fishing for Stonescale Eel (→ Stonescale Oil → Flask
   of the Titans / Elixir of Superior Defense in Classic) and Oily Blackmouth (→ Free Action Potion).
 - Prefers terse, direct answers; prose over bullet lists; flag risks and confidence.
+
+## Calendar (demand drivers; fan-site sourced Dec 7 2026, re-verify on Blizzard's site)
+- **Dec 9 2026, 3 pm PST: first raids unlock**: Barrow Deeps (10), Hyjal Summit (20), Onyxia's
+  Lair (40). Level 60 only. Expect a raid-consumable demand spike (potions, elixirs, flasks;
+  fire resistance for Onyxia if it plays like Classic; Barrow Deeps/Hyjal needs unknown).
+  First NA weekly reset: Tue Dec 15, 7 am PST; then every Tuesday (consumable demand by raid night).
+- **Forever-only "Flask of Natural ___" (Accuracy/Aggression/Precision/Swiftness, 274273–6):**
+  +30 Stam, plus 2% hit/crit/haste/anti-dodge **only in Mount Hyjal, Hyjal Summit, Barrow Deeps**.
+  2 h, persists through death. Req level 55. Recipe items 274277–80: Rare, **BoP, Alchemy 300**,
+  source unknown (item lists 20g purchase price; may be a vendor). Dec 7: zero flasks and zero
+  recipes on house 114. Reagents: 1 **Death Lotus** 248822 (~7g, only 180 listed: chokepoint),
+  12–18 Demonsage 248821 (~31s) or Marefoil 248823 (~44s), 6–9 classic herb, 1 Imbued Vial 18256.
+  Mat cost ~13–17g. Classic flasks (Titans/Wisdom/Supreme Power) margin only ~2.5g on ~30g today.
+  Recipe source unconfirmed (guides disagree: "Dala Fairmaw, Mount Hyjal" vs no source in data).
+  User's hunch (Dec 7): the writ / Merchant's Favor system. Craftsman's Writs = deliver crafted
+  items to NPCs → Favor + rep with Durotar Supply and Logistics (Horde); Favor buys ~29 Alchemy
+  recipes (45–240 Favor). Fits "BoP + purchase price" but unverified.
+- **Alchemy 243→300 route** (timesaver's, repriced on house 114 Dec 7 at p25): Lesser
+  Stoneshield ×~8, Stonescale Oil ×30, Elixir of Greater Agility ×7, Elixir of Greater Defense ×43
+  ≈ **17g mats** + ~4g training/recipes. Char knows none of these yet. Buying Stonescale Oil
+  (1s45c) beats crafting it (2s55c) for the Greater Defense step.
+- Hardcore servers: "winter 2026–27", no date. Separate economy, doesn't affect house 114.
+- Spring 2027: 2 raids, 2 dungeons, new zone, legendary questline. Summer 2027: revamped raid,
+  new raid, **profession updates** (could reprice recipes/mats). Major update ~every 4 months.
+- Hotfixes land almost daily; class tuning Dec 7.
+- Neither character is 60 (Char 43, Izzy 30): the play is supplying raiders, not raiding.
 
 ## Forever economy facts (as of mid-Nov 2026; re-verify)
 - Modern commodity AH model: stackables bought by quantity, cheapest fills first.
@@ -25,7 +63,8 @@ sell / buy / craft / farm right now" from real prices instead of guides.
 - Prices fell ~40% median in week two; level 40–60 mats fell hardest.
 
 ## Architecture
-- `poller.py` — `discover` (rulesets + house ids), `poll` (fetch items + commodities for each
+- `poller.py` — `discover` (rulesets + house ids), `recipes <Prof>...` (regenerate recipes_api.toml),
+  `poll` (also refreshes `characters`' known recipes daily; fetch items + commodities for each
   configured market, summarize, store). Logs to stderr; under pythonw (no console) to `poll.log`.
 - `server.py` — stdio MCP server (official `mcp` SDK; imports work on 1.x and 2.x). Read-only over
   SQLite. Tools: `list_markets`, `search_items`, `price`, `history`, `margins`, `movers`,
@@ -35,9 +74,13 @@ sell / buy / craft / farm right now" from real prices instead of guides.
   p25 and median, total quantity, listing count), integer copper. Raw listings are discarded.
 - `blizzard.py` — OAuth client-credentials client; supports If-Modified-Since → 304.
 - `common.py` — config/recipe loading, namespace helpers, `gold()` formatter.
-- `recipes.toml` — Classic-era recipes + item ids **from memory, unverified for Forever**.
-  `[vendor]` prices (vials, Mister Graphed prices) are blank; `margins` flags those recipes
-  `partial` (profit overstated by the missing cost).
+- `recipes_api.toml` — generated by `poller.py recipes Alchemy Leatherworking` from the
+  static-forever profession/recipe API (789 recipes Dec 7: exact reagents, yields, category).
+  Includes a "SEASON OF DISCOVERY" category per profession that may not exist in Forever. Forever
+  does change recipes (e.g. new Lesser Arcane Elixir 250342 = 4 Kingsblood + Leaded Vial).
+- `recipes.toml` — hand-maintained: `[vendor]` prices (blank so far) and `[[recipe]]` overrides,
+  keyed by name + product. `margins(profession=, character=, known_only=, limit=)` filters;
+  `known_by` comes from the `known_recipe` table (profile API, matched on recipe id).
 - `config.toml` (not in repo; copy from `config.example.toml`) — region, namespace, Battle.net
   creds under `[bnet]`, `[[markets]]`, `poll_in_server`. Found next to server.py unless
   `FOREVER_AH_CONFIG` is set.
@@ -67,7 +110,8 @@ sell / buy / craft / farm right now" from real prices instead of guides.
    ~27% of item ids have no name in static-forever; non-recipe names fill in 300/hour.
 6. `claude mcp add forever-ah -s user -- uv run --directory <abs path> server.py`; set polling
    (cron on Mac, or `poll_in_server = true`).
-7. Verify `recipes.toml` against Forever (Wowhead), fill `[vendor]` prices.
+7. Recipes now from the API, known recipes per character from the profile API. Still to do:
+   fill `[vendor]` prices. Gear margins with 1–2 listings are one seller's ask, not a price.
 8. Later: a skill encoding the analysis procedure (check freshness first, treat partial margins
    as upper bounds, check product depth before calling something profitable, weigh movers
    against time-of-day) plus the user's current character state.

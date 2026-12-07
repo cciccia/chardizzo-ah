@@ -69,10 +69,14 @@ claude mcp add forever-ah -s user \
 
 ## Recipes
 
-`recipes.toml` holds Classic-era recipes and item ids from memory. **Verify them in-game**:
-Forever changed and added recipes. Fill in `[vendor]` prices (vials, and Mister Graphed's fixed
-Black Lotus / Arcane Crystal prices): until you do, margins are flagged `partial` and overstate
-profit by the missing cost.
+`uv run poller.py recipes Alchemy Leatherworking` writes `recipes_api.toml` from Blizzard's recipe
+data for Forever (exact reagents and yields). Rerun after patches. `recipes.toml` is yours: fill
+in `[vendor]` prices (vials, Mister Graphed's fixed Black Lotus / Arcane Crystal prices) and add
+`[[recipe]]` overrides. Recipes in a "SEASON OF DISCOVERY" category may not exist in Forever.
+
+List your characters in config.toml (`characters = ["first-surname", ...]`) and `poll` stores
+their known recipes once a day; `margins(known_only=true)` or `margins(character="izzy")` then
+ranks only what you can craft.
 
 Reagents you gather yourself are valued at market price on purpose: crafting them costs you the
 sale you didn't make.

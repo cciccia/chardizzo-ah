@@ -130,9 +130,15 @@ def history(item: str, days: int = 7, bucket_hours: int = 6, market: str | None 
 
 
 @mcp.tool()
-def margins(market: str | None = None, recipe: str | None = None,
-            reagent_basis: str = "p25", sell_basis: str = "min") -> list[dict]:
-    """Craft profit per recipe in recipes.toml, best first.
+def margins(market: str | None = None, recipe: str | None = None, profession: str | None = None,
+            character: str | None = None, known_only: bool = False,
+            reagent_basis: str = "p25", sell_basis: str = "min", limit: int = 30) -> list[dict]:
+    """Craft profit per recipe (Blizzard's recipe data + recipes.toml overrides), best first.
+
+    Filter by recipe name substring and/or profession. category comes from Blizzard; recipes in
+    a "SEASON OF DISCOVERY" category may not exist in Forever. known_by lists the configured
+    characters who know the recipe; known_only keeps only those, character keeps one character's
+    (start of the profile slug, e.g. "izzy").
 
     Reagent cost uses reagent_basis ('min', 'p25', 'median') from the latest snapshot, capped by
     any [vendor] price. Recipes with unpriced reagents are flagged partial (real profit is
@@ -144,6 +150,9 @@ def margins(market: str | None = None, recipe: str | None = None,
     if not snap:
         return [{"error": f"No snapshots yet for {market}"}]
     vendor, recipes = load_recipes(cfg)
+    known = {}
+    for r in conn.execute("SELECT character, recipe_id FROM known_recipe"):
+        known.setdefault(r["recipe_id"], []).append(r["character"])
     col = {"min": "min_unit", "p25": "p25_unit", "median": "median_unit"}
 
     def unit_cost(iid, basis):
@@ -158,6 +167,13 @@ def margins(market: str | None = None, recipe: str | None = None,
     for rec in recipes:
         if recipe and recipe.lower() not in rec["name"].lower():
             continue
+        if profession and profession.lower() != rec["profession"].lower():
+            continue
+        known_by = known.get(rec["id"], [])
+        if (known_only or character) and not known_by:
+            continue
+        if character and not any(c.startswith(character.lower()) for c in known_by):
+            continue
         cost, missing, parts = 0, [], []
         for iid, n in rec["reagents"].items():
             c = unit_cost(iid, reagent_basis)
@@ -171,7 +187,8 @@ def margins(market: str | None = None, recipe: str | None = None,
         net = sale * (1 - AH_CUT) if sale is not None else None
         profit = net - cost if net is not None else None
         out.append({
-            "recipe": rec["name"],
+            "recipe": rec["name"], "profession": rec["profession"], "category": rec["category"],
+            "known_by": known_by,
             "cost": gold(cost), "sells_for": gold(sale), "net_after_cut": gold(net),
             "profit": gold(profit),
             "margin_pct": round(100 * profit / cost, 1) if profit is not None and cost else None,
@@ -185,7 +202,7 @@ def margins(market: str | None = None, recipe: str | None = None,
     out.sort(key=lambda d: d["_sort"])
     for d in out:
         del d["_sort"]
-    return out
+    return out[:limit]
 
 
 @mcp.tool()

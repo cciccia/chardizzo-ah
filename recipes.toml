@@ -1,8 +1,9 @@
-# Classic-era recipes and item ids, written from memory as a starting point.
-# VERIFY each one in-game (or on Wowhead) before trusting a margin: Forever has added and
-# changed recipes, and I'm not certain of every vial type below.
-#
-# Reagent keys are item ids; values are counts. `makes` = units produced per craft.
+# Hand-maintained. Recipes come from Blizzard: `uv run poller.py recipes Alchemy Leatherworking`
+# writes recipes_api.toml. Use this file for what the API doesn't know:
+#  - [vendor] prices
+#  - [[recipe]] overrides (same name + product replaces the API recipe) or recipes the API lacks:
+#      [[recipe]]
+#      name = "..."; product = <item id>; makes = 1; reagents = { <item id> = <count> }
 
 [vendor]
 # Copper price for anything you can buy from an NPC. Cost used = min(AH, vendor).
@@ -12,61 +13,3 @@
 # 8925 = 0     # Crystal Vial
 # 13468 = 0    # Black Lotus — Mister Graphed (Riverglades) fixed price
 # 12363 = 0    # Arcane Crystal — Mister Graphed fixed price
-
-# --- Fishing -> oils ---
-[[recipe]]
-name = "Blackmouth Oil"
-product = 6370
-reagents = { 6358 = 2, 3371 = 1 }          # Oily Blackmouth, Empty Vial
-
-[[recipe]]
-name = "Stonescale Oil"
-product = 13423
-reagents = { 13422 = 1, 3372 = 1 }         # Stonescale Eel, Leaded Vial
-
-# --- Mid-level ---
-[[recipe]]
-name = "Free Action Potion"
-product = 5634
-reagents = { 6370 = 2, 3820 = 1, 3372 = 1 } # Blackmouth Oil, Stranglethorn Seed, Leaded Vial
-
-[[recipe]]
-name = "Greater Healing Potion"
-product = 1710
-reagents = { 3357 = 1, 3356 = 1, 3372 = 1 } # Liferoot, Kingsblood, Leaded Vial
-
-[[recipe]]
-name = "Superior Healing Potion"
-product = 3928
-reagents = { 8838 = 1, 3358 = 1, 8925 = 1 } # Sungrass, Khadgar's Whisker, Crystal Vial
-
-# --- Raid ---
-[[recipe]]
-name = "Major Healing Potion"
-product = 13446
-reagents = { 13464 = 2, 13465 = 1, 8925 = 1 } # Golden Sansam, Mountain Silversage, Crystal Vial
-
-[[recipe]]
-name = "Major Mana Potion"
-product = 13444
-reagents = { 13463 = 3, 13467 = 2, 8925 = 1 } # Dreamfoil, Icecap, Crystal Vial
-
-[[recipe]]
-name = "Elixir of the Mongoose"
-product = 13452
-reagents = { 13465 = 2, 13466 = 2, 8925 = 1 } # Mountain Silversage, Plaguebloom, Crystal Vial
-
-[[recipe]]
-name = "Elixir of Superior Defense"
-product = 13445
-reagents = { 13423 = 2, 8838 = 1, 8925 = 1 } # Stonescale Oil, Sungrass, Crystal Vial
-
-[[recipe]]
-name = "Flask of the Titans"
-product = 13510
-reagents = { 8846 = 30, 13423 = 10, 13468 = 1, 8925 = 1 } # Gromsblood, Stonescale Oil, Black Lotus, Crystal Vial
-
-[[recipe]]
-name = "Transmute: Arcanite"
-product = 12360
-reagents = { 12359 = 1, 12363 = 1 }        # Thorium Bar, Arcane Crystal

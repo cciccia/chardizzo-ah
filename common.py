@@ -19,18 +19,25 @@ def load_config():
 
 
 def load_recipes(cfg):
+    """[vendor] prices + recipes: recipes_api.toml (generated), overridden by recipes.toml entries
+    with the same name and product (names repeat: SoD variants are different products)."""
     with open(cfg["recipes_path"], "rb") as f:
-        r = tomllib.load(f)
-    vendor = {int(k): v for k, v in r.get("vendor", {}).items()}
-    recipes = []
-    for rec in r.get("recipe", []):
-        recipes.append({
+        manual = tomllib.load(f)
+    api_path = Path(cfg["recipes_path"]).with_name("recipes_api.toml")
+    api = tomllib.loads(api_path.read_text(encoding="utf-8")) if api_path.exists() else {}
+    vendor = {int(k): v for k, v in manual.get("vendor", {}).items()}
+    by_name = {}
+    for rec in api.get("recipe", []) + manual.get("recipe", []):
+        by_name[(rec["name"], int(rec["product"]))] = {
+            "id": rec.get("id"),             # Blizzard recipe id; manual entries may lack it
             "name": rec["name"],
             "product": int(rec["product"]),
             "makes": rec.get("makes", 1),
+            "profession": rec.get("profession", ""),
+            "category": rec.get("category", ""),
             "reagents": {int(k): v for k, v in rec["reagents"].items()},
-        })
-    return vendor, recipes
+        }
+    return vendor, list(by_name.values())
 
 
 def namespaces(cfg):

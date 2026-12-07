@@ -11,6 +11,9 @@ name_lookups_per_run = 300
 # true = the MCP server polls hourly by itself while Claude Desktop/Code has it running (no cron).
 # Gaps whenever the app is closed or the laptop sleeps.
 poll_in_server = false
+# Characters whose known recipes `margins` can filter on: "first-surname", lowercase.
+# Refreshed once a day by `poll` from the profile API.
+characters = []  # e.g. ["ada-brightwood"]
 
 # Optional; BNET_ID / BNET_SECRET env vars take precedence.
 [bnet]

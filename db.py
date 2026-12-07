@@ -27,6 +27,12 @@ CREATE TABLE IF NOT EXISTS item(
   fetched_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS item_name ON item(name COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS known_recipe(  -- per character, from the profile API, refreshed daily
+  character TEXT NOT NULL,                -- profile slug, e.g. char-dizzlington
+  recipe_id INTEGER NOT NULL,
+  fetched_at INTEGER NOT NULL,
+  PRIMARY KEY(character, recipe_id)
+) WITHOUT ROWID;
 """
 
 
